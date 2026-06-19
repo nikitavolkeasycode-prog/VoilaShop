@@ -1,45 +1,23 @@
-// Главный компонент приложения (корневой).
-// Здесь собираются все секции сайта, хранится состояние корзины, избранного, заказов и доступности.
 import { useState, useEffect, useRef } from "react";
-// Верхняя панель навигации (меню, поиск, корзина, профиль).
 import { Navbar } from "./components/Navbar";
-// Главный баннер на главной странице с автоматической сменой слайдов.
 import { HeroSlider } from "./components/HeroSlider";
-// Секция категорий (Женщинам, Мужчинам и т.д.).
 import { Categories } from "./components/Categories";
-// Каталог товаров с фильтрами, сортировкой, сеткой/списком и пагинацией.
 import { CatalogSection, allProducts } from "./components/CatalogSection";
-// Промо-баннер (акция, купон).
 import { PromoBanner } from "./components/PromoBanner";
-// Секция популярных товаров.
 import { PopularSection } from "./components/PopularSection";
-// Секция «Вы недавно смотрели».
 import { RecentlyViewed } from "./components/RecentlyViewed";
-// Отзывы покупателей.
 import { Testimonials } from "./components/Testimonials";
-// Баннер программы лояльности.
 import { LoyaltyBanner } from "./components/LoyaltyBanner";
-// Подписка на рассылку (email).
 import { Newsletter } from "./components/Newsletter";
-// Подвал сайта (ссылки, контакты).
 import { Footer } from "./components/Footer";
-// Выдвижная панель корзины.
 import { CartDrawer } from "./components/CartDrawer";
-// Модальное окно входа/регистрации.
 import { AuthModal } from "./components/AuthModal";
-// Личный кабинет пользователя.
 import { UserDashboard } from "./components/UserDashboard";
-// Поиск по товарам.
 import { SearchBar } from "./components/SearchBar";
-// Игровая мини-игра для получения промокодов.
 import { GameSection } from "./components/GameSection";
-// Панель настроек доступности (шрифт, тема, контраст).
 import { AccessibilityPanel, A11ySettings } from "./components/AccessibilityPanel";
-// Хук для получения данных текущего пользователя (авторизован/нет).
 import { useAuth } from "../context/AuthContext";
-// Сервис для работы с авторизацией, заказами, избранным, промокодами.
 import { authService } from "../services/auth.service";
-// Тип «Товар» (используется во многих компонентах).
 import type { Product } from "./components/ProductModal";
 
 interface CartItem {
@@ -73,7 +51,6 @@ export default function App() {
     dyslexicFont: false,
   });
 
-  // Apply accessibility settings to document
   useEffect(() => {
     const root = document.documentElement;
     if (a11y.theme === "dark") {
@@ -82,25 +59,31 @@ export default function App() {
       root.classList.remove("dark");
     }
 
-    const sizeMap = { normal: "16px", large: "19px", xlarge: "22px" };
-    root.style.setProperty("--font-size", sizeMap[a11y.fontSize]);
+    const sizeMap = { normal: 1, large: 1.15, xlarge: 1.25 };
+    const zoom = sizeMap[a11y.fontSize];
+    root.style.zoom = String(zoom);
+  }, [a11y]);
 
+  useEffect(() => {
+    const root = document.documentElement;
     if (a11y.highContrast) {
       root.style.setProperty("--muted-foreground", a11y.theme === "dark" ? "#e0e0e0" : "#333333");
       root.style.setProperty("--border", a11y.theme === "dark" ? "rgba(255,255,255,0.4)" : "rgba(0,0,0,0.4)");
+      root.style.setProperty("--foreground", a11y.theme === "dark" ? "#ffffff" : "#000000");
+      root.style.setProperty("--background", a11y.theme === "dark" ? "#000000" : "#ffffff");
     } else {
       root.style.removeProperty("--muted-foreground");
       root.style.removeProperty("--border");
+      root.style.removeProperty("--foreground");
+      root.style.removeProperty("--background");
     }
 
     if (a11y.dyslexicFont) {
-      root.style.setProperty("--font-body", "'Arial', sans-serif");
       document.body.style.fontFamily = "Arial, sans-serif";
       document.body.style.letterSpacing = "0.05em";
       document.body.style.wordSpacing = "0.1em";
       document.body.style.lineHeight = "1.8";
     } else {
-      root.style.removeProperty("--font-body");
       document.body.style.fontFamily = "";
       document.body.style.letterSpacing = "";
       document.body.style.wordSpacing = "";
@@ -133,7 +116,6 @@ export default function App() {
   const handleToggleWishlist = (id: number) => {
     setWishlist((prev) => {
       const updated = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      // Persist to auth service if logged in
       if (isAuthenticated) {
         authService.saveWishlist(updated);
       }
@@ -149,6 +131,10 @@ export default function App() {
     }
   };
 
+  const handleWishlistOpen = () => {
+    setDashboardOpen(true);
+  };
+
   const handleView = (product: Product) => {
     setActiveProductModal(product);
     setRecentlyViewed((prev) => {
@@ -162,7 +148,6 @@ export default function App() {
       setAuthOpen(true);
       return;
     }
-    // Add promo code to user's account
     const existing = authService.getPromoCodes();
     const newPromo = {
       id: "promo_" + Date.now(),
@@ -194,6 +179,7 @@ export default function App() {
         onCartOpen={() => setCartOpen(true)}
         onAuthOpen={handleAuthOpen}
         onDashboardOpen={() => setDashboardOpen(true)}
+        onWishlistOpen={handleWishlistOpen}
         isAuthenticated={isAuthenticated}
         a11y={a11y}
         onA11yChange={setA11y}

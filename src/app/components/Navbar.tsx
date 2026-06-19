@@ -3,8 +3,9 @@
 // иконки пользователя, избранного и корзины
 
 import { useState } from "react";
-import { Search, ShoppingBag, Heart, Menu, X, ChevronDown, User, Sun, Moon } from "lucide-react";
+import { Search, ShoppingBag, Heart, Menu, X, ChevronDown, User, Sun, Moon, Globe } from "lucide-react";
 import type { A11ySettings } from "./AccessibilityPanel";
+import { useLanguage } from "../../context/LanguageContext";
 
 // Ссылки навигации (категории товаров)
 const navLinks = [
@@ -21,14 +22,16 @@ interface NavbarProps {
   onCartOpen: () => void;
   onAuthOpen: () => void;       // Открыть модалку входа/регистрации
   onDashboardOpen: () => void;  // Открыть личный кабинет
+  onWishlistOpen?: () => void; // Открыть избранное в личном кабинете
   isAuthenticated: boolean;
   a11y: A11ySettings;
   onA11yChange: (s: A11ySettings) => void;
   searchTrigger?: React.ReactNode; // Компонент поиска (SearchBar)
 }
 
-export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDashboardOpen, isAuthenticated, a11y, onA11yChange, searchTrigger }: NavbarProps) {
+export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDashboardOpen, onWishlistOpen, isAuthenticated, a11y, onA11yChange, searchTrigger }: NavbarProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { language, setLanguage, t } = useLanguage();
 
   // Переключение светлой/тёмной темы
   const toggleTheme = () =>
@@ -47,10 +50,10 @@ export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDas
 
   return (
     <>
-      {/* Верхняя плашка с акцией */}
-      <div className="bg-foreground text-background text-center py-2.5 px-4" style={{ fontFamily: "'Inter', sans-serif", fontSize: "12px", letterSpacing: "0.08em" }}>
-        FREE SHIPPING ON ORDERS OVER $100 · USE CODE: <span className="underline cursor-pointer">STYLE25</span>
-      </div>
+              {/* Верхняя плашка с акцией */}
+              <div className="bg-foreground text-background text-center py-2.5 px-4" style={{ fontFamily: "'Inter', sans-serif", fontSize: "12px", letterSpacing: "0.08em" }}>
+                {t("nav.free_shipping")} <span className="underline cursor-pointer">STYLE25</span>
+              </div>
 
       {/* Основная навигация */}
       <nav className="bg-background border-b border-border sticky top-0 z-50">
@@ -65,17 +68,20 @@ export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDas
 
             {/* Навигационные ссылки (десктоп) */}
             <div className="hidden lg:flex items-center gap-8">
-              {navLinks.map((link) => (
-                <button
-                  key={link.label}
-                  onClick={scrollToCatalog}
-                  className={`flex items-center gap-1 transition-colors hover:text-[#c8a882] cursor-pointer ${link.highlight ? "text-[#c0392b]" : "text-foreground"}`}
-                  style={{ fontFamily: "'Inter', sans-serif", fontSize: "13px", letterSpacing: "0.06em", fontWeight: 500 }}
-                >
-                  {link.label}
-                  {link.hasDropdown && <ChevronDown size={13} className="opacity-60" />}
-                </button>
-              ))}
+              {navLinks.map((link) => {
+                const translationKey = `nav.${link.label.toLowerCase()}`;
+                return (
+                  <button
+                    key={link.label}
+                    onClick={scrollToCatalog}
+                    className={`flex items-center gap-1 transition-colors hover:text-[#c8a882] cursor-pointer ${link.highlight ? "text-[#c0392b]" : "text-foreground"}`}
+                    style={{ fontFamily: "'Inter', sans-serif", fontSize: "13px", letterSpacing: "0.06em", fontWeight: 500 }}
+                  >
+                    {t(translationKey)}
+                    {link.hasDropdown && <ChevronDown size={13} className="opacity-60" />}
+                  </button>
+                );
+              })}
             </div>
 
             {/* Иконки действий */}
@@ -92,6 +98,17 @@ export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDas
                 {a11y.theme === "light" ? <Moon size={17} strokeWidth={1.5} /> : <Sun size={17} strokeWidth={1.5} />}
               </button>
 
+              {/* Переключатель языка */}
+              <button
+                onClick={() => setLanguage(language === "ru" ? "en" : "ru")}
+                className="hidden lg:flex items-center gap-1.5 text-foreground hover:text-[#c8a882] transition-colors"
+                aria-label="Сменить язык"
+                style={{ fontFamily: "'Inter', sans-serif", fontSize: "12px", letterSpacing: "0.06em", fontWeight: 500 }}
+              >
+                <Globe size={17} strokeWidth={1.5} />
+                {language.toUpperCase()}
+              </button>
+
               {/* Аккаунт / Вход */}
               <button
                 onClick={onAuthOpen}
@@ -101,8 +118,12 @@ export function Navbar({ cartCount, wishlistCount, onCartOpen, onAuthOpen, onDas
                 <User size={18} strokeWidth={1.5} />
               </button>
 
-              {/* Избранное - открывает корзину с вкладкой избранного */}
-              <button onClick={onCartOpen} className="relative text-foreground hover:text-[#c8a882] transition-colors" aria-label="Избранное">
+              {/* Избранное */}
+              <button 
+                onClick={isAuthenticated && onWishlistOpen ? onWishlistOpen : onAuthOpen} 
+                className="relative text-foreground hover:text-[#c8a882] transition-colors" 
+                aria-label={t("nav.login")}
+              >
                 <Heart size={18} strokeWidth={1.5} />
                 {wishlistCount > 0 && (
                   <span className="absolute -top-1.5 -right-1.5 bg-[#c8a882] text-white rounded-full w-4 h-4 flex items-center justify-center" style={{ fontSize: "9px" }}>
